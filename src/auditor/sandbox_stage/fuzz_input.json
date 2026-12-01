@@ -1,0 +1,9 @@
+{
+  "int": [0, -1, 1],
+  "float": [0.0, -1.0, 1.5],
+  "str": ["", "test", "0"],
+  "bool": [false, true],
+  "list": [[], [0], ["a"]],
+  "dict": [{}, {"key": "value"}],
+  "timeout_seconds": 2.0
+}

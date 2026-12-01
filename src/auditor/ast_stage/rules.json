@@ -1,0 +1,13 @@
+{
+  "dangerous_builtins": ["eval", "exec", "__import__", "compile"],
+  "side_effect_modules": [
+    "os", "sys", "subprocess", "shutil", "pathlib",
+    "requests", "httpx", "urllib", "socket",
+    "sqlite3", "psycopg2", "pymongo", "sqlalchemy"
+  ],
+  "side_effect_methods": [
+    "open", "write", "writelines", "unlink", "remove", "rmdir", "rmtree",
+    "execute", "executemany", "commit", "rollback",
+    "get", "post", "put", "delete", "patch", "request", "urlopen"
+  ]
+}
