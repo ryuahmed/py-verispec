@@ -37,7 +37,11 @@ Target Python File
                    │
                    ▼
    AuditReport (JSON) + export/<file>.py
+```
 
+## Project Structure
+
+```text
 py-verispec/
 ├── src/
 │   └── auditor/
@@ -56,28 +60,33 @@ py-verispec/
 ├── logs/                     # Token usage telemetry in JSONL format (git-ignored)
 ├── config.env                # Example environment configuration
 └── pyproject.toml            # Package metadata & dependencies
+```
 
 ## Installation
 
-~~~~bash
-git clone [https://github.com/](https://github.com/)<your-username>/py-verispec.git
+```bash
+git clone https://github.com/<your-username>/py-verispec.git
 cd py-verispec
 python -m venv .venv
 source .venv/bin/activate      # On Windows: .venv\Scripts\activate
 pip install -e .
-~~~~
-
+```
 
 ## Configuration
-Copy config.env to .env and add your Gemini API key:
-~~~~bash
+
+Copy `config.env` to `.env` and add your Gemini API key:
+
+```bash
 cp config.env .env
-~~~~
+```
+
+```env
 GEMINI_API_KEY=your_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
+```
 
 ## Running an Audit
 
-~~~~bash
+```bash
 python -m auditor.main tests/fixtures/case_bare_except.py
-~~~~
+```
