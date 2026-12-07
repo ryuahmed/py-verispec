@@ -1,6 +1,6 @@
 # py-verispec
 
-A deterministic-first, AI-assisted static and dynamic Python code verification CLI. `py-verispec` combines Abstract Syntax Tree (AST) rule scanning, isolated subprocess execution, and structured LLM semantic auditing into unified JSON and SARIF v2.1.0 reports.
+A multi-stage Python static analysis, isolated sandbox fuzzing, and LLM-assisted semantic repair pipeline. `py-verispec` audits Python source files for structural anti-patterns, runtime exceptions, and side effects, then proposes, verifies, and exports safe code fixes without mutating original source files.
 
 ## Why py-verispec?
 
@@ -8,55 +8,76 @@ Pure LLM code reviewers are non-deterministic, consume unnecessary tokens on obv
 
 `py-verispec` bridges both approaches as a sequential verification funnel: deterministic AST and dynamic runtime gates filter structural and crash bugs first, passing clean context to a schema-constrained LLM for deep semantic review.
 
-## Architecture
+## Architecture & Pipeline
 
-~~~~mermaid
-flowchart LR
-    A[Target Python File] --> B[Stage 1: AST Rule Scanner]
-    B --> C[Stage 2: Subprocess Sandbox]
-    C --> D[Stage 3: LLM Semantic Auditor]
-    D --> E[JSON / SARIF v2.1.0 Report]
-~~~~
+`py-verispec` processes each target file through a sequential, three-stage verification pipeline:
 
-1. **Stage 1 — Deterministic AST Scanner (`ast`):** Parses Python source code without executing it to detect structural anti-patterns and security risks (mutable default arguments, bare `except:` blocks, `eval`/`exec`/`pickle.loads` calls, hardcoded secrets).
-2. **Stage 2 — Isolated Dynamic Sandbox (`subprocess`):** Executes target functions in a timeout-protected subprocess against generated edge-case inputs (`None`, `0`, `-1`, `[]`, `""`) to surface unhandled runtime crashes and return-type mismatches.
-3. **Stage 3 — Structured LLM Semantic Auditor (`pydantic`):** Audits surviving code alongside prior stage findings using strict structured outputs to detect subtle logic flaws, off-by-one errors, and cross-function data-flow bugs.
+```text
+Target Python File
+       │
+       ▼
+┌─────────────────────────────────────────┐
+│ Stage 1: Static AST Analysis            │  Detects syntax errors, bare excepts,
+│ (src/auditor/ast_stage/)                │  mutable defaults, unsafe calls & side effects
+└──────────────────┬──────────────────────┘
+                   │ Quarantines side-effect functions
+                   ▼
+┌─────────────────────────────────────────┐
+│ Stage 2: Subprocess Sandbox Fuzzing     │  Executes pure functions in an isolated
+│ (src/auditor/sandbox_stage/)            │  subprocess to catch runtime crashes
+└──────────────────┬──────────────────────┘
+                   │ Routes flagged functions (Strategy A)
+                   ▼
+┌─────────────────────────────────────────┐
+│ Stage 3: LLM Semantic Review & Verify   │  1. Builds function-scoped prompts
+│ (src/auditor/llm_stage/)                │  2. Queries Gemini with rate-limit fallback
+│                                         │  3. Locks function signature & AST syntax
+│                                         │  4. Re-runs Stage 1 & 2 on spliced AST
+└──────────────────┬──────────────────────┘
+                   │
+                   ▼
+   AuditReport (JSON) + export/<file>.py
 
-## Project Structure
-
-~~~~text
 py-verispec/
 ├── src/
 │   └── auditor/
-│       ├── __init__.py
-│       ├── models.py       # Unified Finding & AuditReport Pydantic schemas
-│       ├── ast_rules.py    # Deterministic AST NodeVisitor rules
-│       ├── sandbox.py      # Timeout-isolated subprocess edge-case runner
-│       ├── llm_auditor.py  # Structured LLM semantic review
-│       ├── pipeline.py     # Stage orchestrator & SARIF v2.1.0 exporter
-│       └── cli.py          # Typer CLI entry point
+│       ├── ast_stage/        # Stage 1: AST rule visitors & side-effect quarantine
+│       ├── sandbox_stage/    # Stage 2: Isolated subprocess execution & crash detection
+│       ├── llm_stage/        # Stage 3: Prompt builder, Gemini gateway & patch verifier
+│       ├── base.py           # Abstract analyzer interface
+│       ├── models.py         # Pydantic schemas (AuditContext, Finding, AuditReport)
+│       ├── loader.py         # Source file ingestion
+│       ├── processor.py      # Pipeline orchestrator
+│       ├── exporter.py       # Report & patched source output handling
+│       └── main.py           # CLI entry point
 ├── tests/
-│   ├── fixtures/           # Intentionally buggy Python test cases
-│   ├── test_ast.py
-│   └── test_pipeline.py
-├── pyproject.toml
-└── README.md
-~~~~
+│   └── fixtures/             # Test cases (bare except, mutable default, side effects, etc.)
+├── export/                   # Verified patched Python outputs (git-ignored)
+├── logs/                     # Token usage telemetry in JSONL format (git-ignored)
+├── config.env                # Example environment configuration
+└── pyproject.toml            # Package metadata & dependencies
 
 ## Installation
 
 ~~~~bash
-conda create -n py-verispec python=3.12 -y
-conda activate py-verispec
-pip install -e ".[dev]"
+git clone [https://github.com/](https://github.com/)<your-username>/py-verispec.git
+cd py-verispec
+python -m venv .venv
+source .venv/bin/activate      # On Windows: .venv\Scripts\activate
+pip install -e .
 ~~~~
 
-## Planned CLI Usage
+
+## Configuration
+Copy config.env to .env and add your Gemini API key:
+~~~~bash
+cp config.env .env
+~~~~
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
+
+## Running an Audit
 
 ~~~~bash
-# Scan a Python file and print normalized JSON findings
-verispec scan path/to/target.py --format json
-
-# Export SARIF v2.1.0 for GitHub Code Scanning / SonarQube ingestion
-verispec scan path/to/target.py --format sarif > results.sarif
+python -m auditor.main tests/fixtures/case_bare_except.py
 ~~~~
