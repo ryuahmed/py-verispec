@@ -18,10 +18,13 @@ class ASTAnalyzer(BaseAnalyzer):
         self.risky_aliases: set[str] = set()
 
     def analyze(self, context: AuditContext) -> list[Finding]:
+        print('parsing started')
         try:
             tree = ast.parse(context.source_code, filename=context.file_path)
         except SyntaxError as exc:
             line = exc.lineno or 1
+            print('Syntax Error')
+
             return [
                 Finding(
                     rule_id="syntax_error",
@@ -38,6 +41,7 @@ class ASTAnalyzer(BaseAnalyzer):
 
         for node in ast.walk(tree):
             findings.extend(self.inspect(node, context))
+        print('Parsing completed')
 
         return findings
 

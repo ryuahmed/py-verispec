@@ -1,9 +1,13 @@
 # vscode 
 .vscode/
+.env
+!config.env
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
+export/
+logs/
 
 # C extensions
 *.so

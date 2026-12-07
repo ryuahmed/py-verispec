@@ -22,6 +22,7 @@ def run_audit(target_path: str) -> None:
     report = processor.run(context)
 
     # 3. Export final report
+    print("report: ")
     print(ReportExporter().to_json(report))
 
 

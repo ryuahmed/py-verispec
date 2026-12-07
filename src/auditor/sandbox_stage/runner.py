@@ -18,9 +18,11 @@ class SandboxAnalyzer(BaseAnalyzer):
         self.fuzz_map: dict[str, list] = config
         
     def analyze(self, context: AuditContext) -> list[Finding]:
-
+        print('sandbox started')
         if any(f.rule_id == "syntax_error" for f in context.prior_findings):
             # no need to exute if file has error 
+            print('syntax_error ')
+
             return []
         
         tree = ast.parse(context.source_code, filename=context.file_path)
@@ -36,6 +38,7 @@ class SandboxAnalyzer(BaseAnalyzer):
                         continue
                     # remains function with safe node only
                     findings.extend(self._fuzz_function(node, safe_imports))
+        print('sandbox completed')
 
         return findings
     
